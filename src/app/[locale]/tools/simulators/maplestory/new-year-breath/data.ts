@@ -1,5 +1,7 @@
 export type ZodiacType = 'rat' | 'ox' | 'tiger' | 'rabbit' | 'dragon' | 'snake' | 'horse' | 'goat' | 'monkey' | 'rooster' | 'dog' | 'pig';
 
+export type NewYearBreathVersion = '2026' | '2027';
+
 export interface Reward {
     name: string;
     probability: number;
@@ -16,7 +18,25 @@ export interface ZodiacItem {
     color: string;
 }
 
-export const ZODIAC_ITEMS: ZodiacItem[] = [
+export interface BoxRewards {
+    super: Reward[];
+    large: Reward[];
+    medium: Reward[];
+    small: Reward[];
+}
+
+export interface NewYearBreathVersionData {
+    version: NewYearBreathVersion;
+    zodiacItems: ZodiacItem[];
+    boxRewards: BoxRewards;
+    eventPeriod: {
+        start: string;
+        end: string;
+    };
+    isPending?: boolean;
+}
+
+export const ZODIAC_ITEMS_2026: ZodiacItem[] = [
     { id: 'horse', name: { zh: '馬', en: 'Horse', ja: '馬' }, probability: 0.15, color: '#DC2626' },
     { id: 'goat', name: { zh: '羊', en: 'Goat', ja: '羊' }, probability: 0.20, color: '#EA580C' },
     { id: 'monkey', name: { zh: '猴', en: 'Monkey', ja: '猿' }, probability: 0.25, color: '#D97706' },
@@ -31,7 +51,7 @@ export const ZODIAC_ITEMS: ZodiacItem[] = [
     { id: 'snake', name: { zh: '蛇', en: 'Snake', ja: '巳' }, probability: 29.25, color: '#9333EA' },
 ];
 
-export const BOX_REWARDS = {
+export const BOX_REWARDS_2026: BoxRewards = {
     super: [
         { name: '輪迴碑石', probability: 33.33 },
         { name: '燃燒之戒', probability: 33.33 },
@@ -54,7 +74,46 @@ export const BOX_REWARDS = {
     ]
 };
 
-export const EVENT_PERIOD = {
+export const EVENT_PERIOD_2026 = {
     start: '2026/01/01 00:00',
     end: '2026/01/13 23:59'
 };
+
+// TODO: 2027 機率表與新獎品公布後更新以下資料，並將 isPending 設為 false
+export const ZODIAC_ITEMS_2027: ZodiacItem[] = ZODIAC_ITEMS_2026.map((item) => ({
+    ...item,
+    name: { ...item.name },
+}));
+
+export const BOX_REWARDS_2027: BoxRewards = {
+    super: BOX_REWARDS_2026.super.map((reward) => ({ ...reward })),
+    large: BOX_REWARDS_2026.large.map((reward) => ({ ...reward })),
+    medium: BOX_REWARDS_2026.medium.map((reward) => ({ ...reward })),
+    small: BOX_REWARDS_2026.small.map((reward) => ({ ...reward })),
+};
+
+export const EVENT_PERIOD_2027 = {
+    start: '2027/01/01 00:00',
+    end: '待公布'
+};
+
+export const NEW_YEAR_BREATH_DATA: Record<NewYearBreathVersion, NewYearBreathVersionData> = {
+    '2026': {
+        version: '2026',
+        zodiacItems: ZODIAC_ITEMS_2026,
+        boxRewards: BOX_REWARDS_2026,
+        eventPeriod: EVENT_PERIOD_2026,
+    },
+    '2027': {
+        version: '2027',
+        zodiacItems: ZODIAC_ITEMS_2027,
+        boxRewards: BOX_REWARDS_2027,
+        eventPeriod: EVENT_PERIOD_2027,
+        isPending: true,
+    },
+};
+
+// 向後相容預設匯出（2026）
+export const ZODIAC_ITEMS = ZODIAC_ITEMS_2026;
+export const BOX_REWARDS = BOX_REWARDS_2026;
+export const EVENT_PERIOD = EVENT_PERIOD_2026;

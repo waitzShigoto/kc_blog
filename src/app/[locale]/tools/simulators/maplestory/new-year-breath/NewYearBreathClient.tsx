@@ -3,9 +3,8 @@
 import { useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
-    ZODIAC_ITEMS,
-    BOX_REWARDS,
-    EVENT_PERIOD,
+    NEW_YEAR_BREATH_DATA,
+    NewYearBreathVersion,
     ZodiacType,
     Reward
 } from './data';
@@ -20,20 +19,45 @@ interface HistoryItem {
 }
 
 export default function NewYearBreathClient({ locale }: { locale: string }) {
+    // 版本選擇狀態（預設 2027 年）
+    const [version, setVersion] = useState<NewYearBreathVersion>('2027');
+    const versionData = NEW_YEAR_BREATH_DATA[version];
+    const ZODIAC_ITEMS = versionData.zodiacItems;
+    const BOX_REWARDS = versionData.boxRewards;
+    const EVENT_PERIOD = versionData.eventPeriod;
+
     // State
-    const [counts, setCounts] = useState<Record<string, number>>({
+    const [counts, setCounts] = useState<Record<string, number>>(() => ({
         breath: 0,
-        ...Object.fromEntries(ZODIAC_ITEMS.map(z => [z.id, 0]))
-    });
+        ...Object.fromEntries(NEW_YEAR_BREATH_DATA['2027'].zodiacItems.map(z => [z.id, 0]))
+    }));
     const [selectedZodiacs, setSelectedZodiacs] = useState<ZodiacType[]>([]);
     const [history, setHistory] = useState<HistoryItem[]>([]);
     const [isRolling, setIsRolling] = useState(false);
     const [currentReward, setCurrentReward] = useState<{ name: string, type: 'zodiac' | 'box_reward' | 'none' }>({ name: '', type: 'none' });
-    const [targetZodiac, setTargetZodiac] = useState<ZodiacType>(ZODIAC_ITEMS[0].id);
+    const [targetZodiac, setTargetZodiac] = useState<ZodiacType>(NEW_YEAR_BREATH_DATA['2027'].zodiacItems[0].id);
     const [stats, setStats] = useState({ totalBreath: 0, totalExchanges: 0 });
 
     const stopAutoRollRef = useRef(false);
     const historyIdRef = useRef(0);
+
+    const handleVersionChange = useCallback((nextVersion: NewYearBreathVersion) => {
+        if (nextVersion === version) return;
+        stopAutoRollRef.current = true;
+        setIsRolling(false);
+        setVersion(nextVersion);
+
+        const nextZodiacs = NEW_YEAR_BREATH_DATA[nextVersion].zodiacItems;
+        setCounts({
+            breath: 0,
+            ...Object.fromEntries(nextZodiacs.map(z => [z.id, 0]))
+        });
+        setSelectedZodiacs([]);
+        setHistory([]);
+        setCurrentReward({ name: '', type: 'none' });
+        setTargetZodiac(nextZodiacs[0].id);
+        setStats({ totalBreath: 0, totalExchanges: 0 });
+    }, [version]);
 
     const texts = {
         zh: {
@@ -62,6 +86,18 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
             stats: '累積統計',
             totalBreath: '累計消耗氣息',
             totalExchanges: '累計兌換箱子',
+            version2026: '2026 年',
+            version2027: '2027 年',
+            tbd: '待公布',
+            pendingNotice: '2027 年機率表與新獎品尚未公布，目前暫以 2026 年資料作為佔位',
+            exchangeGuideTitle: '箱子兌換說明',
+            exchangeGuideDesc: '點擊上方已持有的生肖即可勾選（每種生肖消耗 1 個），選滿指定數量可兌換對應箱子並隨機獲得其中 1 項獎勵：',
+            exchangeGuideOwned: '已持有 {n} / 12 種',
+            exchangeTierCount: '{n} 種生肖',
+            exchangeGuideCurrent: '可兌換',
+            quickSelect: '快速選擇',
+            clickToSelectHint: '點擊圖示即可挑選生肖進行兌換',
+            emptyReward: '尚未抽出結果',
             boxes: {
                 small: '小吉等級箱子',
                 medium: '中吉等級箱子',
@@ -95,6 +131,18 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
             stats: 'Statistics',
             totalBreath: 'Total Breath Used',
             totalExchanges: 'Total Exchanges',
+            version2026: '2026',
+            version2027: '2027',
+            tbd: 'TBD',
+            pendingNotice: '2027 rates and rewards are not announced yet. Currently using 2026 data as a placeholder.',
+            exchangeGuideTitle: 'How to Exchange Boxes',
+            exchangeGuideDesc: 'Click owned zodiacs above to select them (uses 1 of each). Select the required number of distinct zodiacs to exchange for a box and receive 1 random reward:',
+            exchangeGuideOwned: 'Owned {n} / 12',
+            exchangeTierCount: '{n} Zodiacs',
+            exchangeGuideCurrent: 'Ready',
+            quickSelect: 'Quick Select',
+            clickToSelectHint: 'Click an icon below to select zodiacs for exchange',
+            emptyReward: 'No reward yet',
             boxes: {
                 small: 'Small Luck Box',
                 medium: 'Medium Luck Box',
@@ -128,6 +176,18 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
             stats: '累積統計',
             totalBreath: '累計消費気息',
             totalExchanges: '累計交換数',
+            version2026: '2026年',
+            version2027: '2027年',
+            tbd: '未定',
+            pendingNotice: '2027年の確率表と新報酬は未発表のため、現在は2026年のデータを仮として使用しています',
+            exchangeGuideTitle: '箱子の交換方法',
+            exchangeGuideDesc: '上の所持している生肖をクリックして選択できます（各1個消費）。指定数の異なる生肖を選ぶと箱子と交換し、報酬をランダムで1つ獲得できます：',
+            exchangeGuideOwned: '所持 {n} / 12 種',
+            exchangeTierCount: '{n} 種の生肖',
+            exchangeGuideCurrent: '交換可能',
+            quickSelect: '一括選択',
+            clickToSelectHint: 'アイコンをクリックして交換用の生肖を選択できます',
+            emptyReward: 'まだ結果がありません',
             boxes: {
                 small: '小吉等級箱子',
                 medium: '中吉等級箱子',
@@ -193,7 +253,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
         };
 
         rollOnce();
-    }, [isRolling, locale]);
+    }, [isRolling, locale, ZODIAC_ITEMS]);
 
     const handleAutoDraw = useCallback(() => {
         if (isRolling) return;
@@ -222,7 +282,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
         };
 
         rollLoop();
-    }, [isRolling, locale]);
+    }, [isRolling, locale, ZODIAC_ITEMS]);
 
     const handleRollUntilTarget = useCallback(() => {
         if (isRolling) return;
@@ -269,7 +329,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
         };
 
         rollBatch();
-    }, [isRolling, locale, targetZodiac]);
+    }, [isRolling, locale, targetZodiac, ZODIAC_ITEMS]);
 
     const toggleZodiacSelection = (id: ZodiacType) => {
         if (counts[id] <= 0) return;
@@ -317,7 +377,26 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
 
     const clearSelection = () => setSelectedZodiacs([]);
 
+    const handleQuickSelect = (required: number) => {
+        const owned = ZODIAC_ITEMS
+            .filter(z => (counts[z.id] || 0) > 0)
+            .sort((a, b) => {
+                const countDiff = (counts[b.id] || 0) - (counts[a.id] || 0);
+                if (countDiff !== 0) return countDiff;
+                return b.probability - a.probability;
+            });
+        if (owned.length < required) return;
+        setSelectedZodiacs(owned.slice(0, required).map(z => z.id));
+    };
+
     const selectedBox = getTargetBox(selectedZodiacs.length);
+    const ownedDistinctCount = ZODIAC_ITEMS.filter(z => (counts[z.id] || 0) > 0).length;
+    const exchangeTiers = [
+        { id: 'small' as const, required: 3, name: t.boxes.small, accent: 'border-emerald-200 bg-emerald-50/60', badge: 'bg-emerald-600 text-white' },
+        { id: 'medium' as const, required: 6, name: t.boxes.medium, accent: 'border-sky-200 bg-sky-50/60', badge: 'bg-sky-600 text-white' },
+        { id: 'large' as const, required: 9, name: t.boxes.large, accent: 'border-purple-200 bg-purple-50/60', badge: 'bg-purple-600 text-white' },
+        { id: 'super' as const, required: 12, name: t.boxes.super, accent: 'border-amber-300 bg-amber-50/80', badge: 'bg-amber-500 text-white' },
+    ];
 
     return (
         <div className="min-h-screen bg-neutral-50 text-neutral-900 transition-colors duration-300">
@@ -332,7 +411,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                         </Link>
                         <div className="flex items-center gap-4">
                             <span className="text-xs font-bold text-red-600 px-3 py-1 bg-red-50 rounded-full border border-red-100">
-                                {t.eventPeriod}: {EVENT_PERIOD.start} ~ {EVENT_PERIOD.end}
+                                {t.eventPeriod}: {EVENT_PERIOD.start} ~ {versionData.isPending ? t.tbd : EVENT_PERIOD.end}
                             </span>
                         </div>
                     </div>
@@ -343,17 +422,55 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                 <div className="lg:col-span-8 space-y-8">
                     <div className="bg-white rounded-3xl p-8 border border-neutral-200 shadow-sm relative overflow-hidden group">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-red-600/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
-                        <div className="relative">
-                            <h1 className="text-3xl font-black text-neutral-900 mb-2 flex items-center gap-3">
-                                <span className="p-2 bg-red-600 rounded-xl text-white">🧧</span>
-                                {t.title}
-                            </h1>
-                            <p className="text-neutral-500 font-medium">{t.subtitle}</p>
+                        <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                            <div>
+                                <h1 className="text-3xl font-black text-neutral-900 mb-2 flex items-center gap-3">
+                                    <span className="p-2 bg-red-600 rounded-xl text-white">🧧</span>
+                                    {t.title}
+                                </h1>
+                                <p className="text-neutral-500 font-medium">{t.subtitle}</p>
+                            </div>
+
+                            {/* Version Selection Tab (matching Golden Apple switch style) */}
+                            <div className="flex justify-start sm:justify-end">
+                                <div className="inline-flex p-1 bg-neutral-100 rounded-xl border border-neutral-200">
+                                    <button
+                                        onClick={() => handleVersionChange('2026')}
+                                        className={`px-4 py-2 font-semibold rounded-lg transition-all duration-200 flex flex-col items-center gap-0.5 shrink-0 ${version === '2026'
+                                            ? 'bg-white shadow-sm text-neutral-900'
+                                            : 'text-neutral-500 hover:text-neutral-900'
+                                            }`}
+                                    >
+                                        <span className="text-[10px] opacity-80">01/01 ~ 01/13</span>
+                                        <span className="text-sm">{t.version2026}</span>
+                                    </button>
+                                    <button
+                                        onClick={() => handleVersionChange('2027')}
+                                        className={`relative px-4 py-2 font-semibold rounded-lg transition-all duration-200 flex flex-col items-center gap-0.5 shrink-0 ${version === '2027'
+                                            ? 'bg-white shadow-sm text-neutral-900'
+                                            : 'text-neutral-500 hover:text-neutral-900'
+                                            }`}
+                                    >
+                                        <span className="text-[10px] opacity-80">{NEW_YEAR_BREATH_DATA['2027'].eventPeriod.start.slice(5, 10)} ~ {NEW_YEAR_BREATH_DATA['2027'].isPending ? 'TBD' : NEW_YEAR_BREATH_DATA['2027'].eventPeriod.end.slice(5, 10)}</span>
+                                        <span className="text-sm">{t.version2027}</span>
+                                        <span className="absolute -top-2.5 -right-3 bg-yellow-400 text-black text-[10px] font-bold px-1 py-0.5 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transform rotate-12 z-20 leading-none">
+                                            NEW
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
+
+                        {versionData.isPending && (
+                            <div className="relative mt-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2">
+                                <span>⏳</span>
+                                <span>{t.pendingNotice}</span>
+                            </div>
+                        )}
                     </div>
 
                     <div className="bg-white rounded-3xl p-8 border border-neutral-200 shadow-sm">
-                        <div className="flex justify-between items-end mb-8">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-8">
                             <div>
                                 <h2 className="text-xl font-bold flex items-center gap-2 mb-1">
                                     <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -361,7 +478,10 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                                     </svg>
                                     {t.inventory}
                                 </h2>
-                                <p className="text-sm text-neutral-400 font-medium">點擊圖示即可挑選生肖進行兌換</p>
+                                <p className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-600 text-sm font-bold">
+                                    <span>👆</span>
+                                    <span>{t.clickToSelectHint}</span>
+                                </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 <button
@@ -429,6 +549,40 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                             )}
                         </div>
 
+                        <div className={`transition-all duration-300 overflow-hidden ${selectedZodiacs.length > 0 ? 'max-h-96 opacity-100 mb-6' : 'max-h-0 opacity-0 mb-0'
+                            }`}>
+                            <div className="bg-gradient-to-r from-red-600 to-rose-700 rounded-2xl p-6 text-white shadow-xl relative">
+                                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
+                                <div className="relative flex flex-col md:flex-row items-center justify-between gap-4">
+                                    <div className="text-center md:text-left">
+                                        <div className="flex items-center gap-2 justify-center md:justify-start mb-1.5">
+                                            <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-bold uppercase tracking-widest">{t.selectedCount.replace('{n}', String(selectedZodiacs.length))}</span>
+                                        </div>
+                                        <p className="text-white/90 text-sm font-medium">收集滿 3, 6, 9, 12 種不同生肖可兌換大獎</p>
+                                    </div>
+
+                                    <div className="flex items-center gap-4">
+                                        <button
+                                            onClick={clearSelection}
+                                            className="text-white/70 hover:text-white text-sm font-bold transition-colors whitespace-nowrap"
+                                        >
+                                            {t.clearSelection}
+                                        </button>
+                                        <button
+                                            onClick={handleExchange}
+                                            disabled={!selectedBox}
+                                            className={`px-6 py-3 rounded-xl font-black text-base transition-all shadow-xl active:scale-95 whitespace-nowrap ${selectedBox
+                                                ? 'bg-yellow-400 text-red-900 hover:bg-yellow-300 hover:-translate-y-0.5 shadow-yellow-900/20'
+                                                : 'bg-white/10 text-white/40 cursor-not-allowed'
+                                                }`}
+                                        >
+                                            {selectedBox ? t.exchange.replace('{name}', selectedBox.name) : '選擇不足 3 個'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-4">
                             {ZODIAC_ITEMS.map((z) => {
                                 const count = counts[z.id] || 0;
@@ -467,37 +621,67 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                         </div>
                     </div>
 
-                    <div className={`transform transition-all duration-500 overflow-hidden ${selectedZodiacs.length > 0 ? 'h-auto opacity-100 mt-6' : 'h-0 opacity-0'
-                        }`}>
-                        <div className="bg-gradient-to-r from-red-600 to-rose-700 rounded-3xl p-8 text-white shadow-2xl relative">
-                            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
-                            <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
-                                <div className="text-center md:text-left">
-                                    <div className="flex items-center gap-2 justify-center md:justify-start mb-2">
-                                        <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-bold uppercase tracking-widest">{t.selectedCount.replace('{n}', String(selectedZodiacs.length))}</span>
-                                    </div>
-                                    <p className="text-white/80 font-medium">收集滿 3, 6, 9, 12 種不同生肖可兌換大獎</p>
-                                </div>
-
-                                <div className="flex items-center gap-4">
-                                    <button
-                                        onClick={clearSelection}
-                                        className="text-white/60 hover:text-white font-bold transition-colors"
-                                    >
-                                        {t.clearSelection}
-                                    </button>
-                                    <button
-                                        onClick={handleExchange}
-                                        disabled={!selectedBox}
-                                        className={`px-10 py-4 rounded-2xl font-black text-lg transition-all shadow-xl active:scale-95 ${selectedBox
-                                            ? 'bg-yellow-400 text-red-900 hover:bg-yellow-300 hover:-translate-y-1 shadow-yellow-900/20'
-                                            : 'bg-white/10 text-white/40 cursor-not-allowed'
+                    <div className="bg-white rounded-3xl p-6 border border-red-100 shadow-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                            <h3 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
+                                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-red-100 text-red-600 text-sm">
+                                    🎁
+                                </span>
+                                {t.exchangeGuideTitle}
+                            </h3>
+                            <span className="text-xs font-bold text-red-600 bg-red-50 border border-red-100 px-3 py-1 rounded-full self-start sm:self-auto">
+                                {t.exchangeGuideOwned.replace('{n}', String(ownedDistinctCount))}
+                            </span>
+                        </div>
+                        <p className="text-sm text-neutral-600 mb-4 leading-relaxed">
+                            {t.exchangeGuideDesc}
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            {exchangeTiers.map((tier) => {
+                                const isCurrent = selectedBox?.id === tier.id;
+                                const isExactSelected = selectedZodiacs.length === tier.required;
+                                const canUnlock = ownedDistinctCount >= tier.required;
+                                return (
+                                    <div
+                                        key={tier.id}
+                                        className={`rounded-2xl p-4 border transition-all ${isCurrent
+                                            ? 'border-red-500 bg-red-50/70 ring-2 ring-red-500/20 shadow-sm'
+                                            : canUnlock
+                                                ? `${tier.accent}`
+                                                : 'border-neutral-200 bg-neutral-50/70'
                                             }`}
                                     >
-                                        {selectedBox ? t.exchange.replace('{name}', selectedBox.name) : '選擇不足 3 個'}
-                                    </button>
-                                </div>
-                            </div>
+                                        <div className="flex items-center justify-between gap-2 mb-2">
+                                            <span className={`text-[11px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${isCurrent ? 'bg-red-600 text-white' : tier.badge}`}>
+                                                {t.exchangeTierCount.replace('{n}', String(tier.required))}
+                                            </span>
+                                            {canUnlock && (
+                                                isExactSelected ? (
+                                                    <span className="text-[10px] font-black text-red-600 px-2 py-0.5 rounded-full bg-red-100 whitespace-nowrap">
+                                                        {t.exchangeGuideCurrent}
+                                                    </span>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleQuickSelect(tier.required)}
+                                                        className="text-[10px] font-black px-2 py-0.5 rounded-full bg-neutral-900 text-white hover:bg-red-600 transition-colors shadow-sm whitespace-nowrap active:scale-95"
+                                                    >
+                                                        {t.quickSelect}
+                                                    </button>
+                                                )
+                                            )}
+                                        </div>
+                                        <p className="text-sm font-black text-neutral-900 mb-2">{tier.name}</p>
+                                        <ul className="space-y-1 text-xs text-neutral-600">
+                                            {BOX_REWARDS[tier.id].map((reward) => (
+                                                <li key={reward.name} className="leading-snug">
+                                                    • {reward.name}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 
@@ -561,34 +745,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                 </div>
 
                 <div className="lg:col-span-4 space-y-8">
-                    <div className="bg-white rounded-3xl p-8 border border-neutral-200 shadow-sm text-center min-h-[300px] flex flex-col items-center justify-center relative overflow-hidden">
-                        {currentReward.type !== 'none' ? (
-                            <div className="animate-in fade-in zoom-in duration-500 w-full">
-                                <div className={`inline-block mb-4 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${currentReward.type === 'box_reward' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' : 'bg-red-50 text-red-600 border border-red-100'
-                                    }`}>
-                                    {currentReward.type === 'box_reward' ? 'Exclusive Reward' : 'New Zodiac'}
-                                </div>
-                                <h3 className={`text-4xl font-black mb-6 ${currentReward.type === 'box_reward' ? 'text-transparent bg-clip-text bg-gradient-to-b from-yellow-600 to-yellow-800' : 'text-red-700'
-                                    }`}>
-                                    {currentReward.name}
-                                </h3>
-                                <div className="w-24 h-24 mx-auto bg-neutral-50 rounded-2xl flex items-center justify-center border border-neutral-100">
-                                    <span className="text-4xl">{currentReward.type === 'zodiac' ? '✨' : '🎁'}</span>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="text-neutral-300 space-y-4">
-                                <div className="w-16 h-16 mx-auto bg-neutral-50 rounded-full flex items-center justify-center border border-neutral-100">
-                                    <svg className="w-8 h-8 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                    </svg>
-                                </div>
-                                <p className="font-bold text-sm">點擊按鈕開啟氣息</p>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="bg-white rounded-3xl border border-neutral-200 shadow-sm flex flex-col h-[500px]">
+                    <div className="bg-white rounded-3xl border border-neutral-200 shadow-sm flex flex-col h-[420px]">
                         <div className="p-6 border-b border-neutral-100 flex justify-between items-center">
                             <h3 className="font-bold text-neutral-800">{t.history}</h3>
                             <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{history.length} ITEMS</span>
@@ -615,6 +772,26 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
                                 </div>
                             )}
                         </div>
+                    </div>
+
+                    <div className="bg-white rounded-3xl p-8 border border-neutral-200 shadow-sm text-center min-h-[300px] flex flex-col items-center justify-center relative overflow-hidden">
+                        {currentReward.type !== 'none' ? (
+                            <div className="animate-in fade-in zoom-in duration-500 w-full">
+                                <div className={`inline-block mb-4 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] ${currentReward.type === 'box_reward' ? 'bg-yellow-100 text-yellow-700 border border-yellow-200' : 'bg-red-50 text-red-600 border border-red-100'
+                                    }`}>
+                                    {currentReward.type === 'box_reward' ? 'Exclusive Reward' : 'New Zodiac'}
+                                </div>
+                                <h3 className={`text-4xl font-black mb-6 ${currentReward.type === 'box_reward' ? 'text-transparent bg-clip-text bg-gradient-to-b from-yellow-600 to-yellow-800' : 'text-red-700'
+                                    }`}>
+                                    {currentReward.name}
+                                </h3>
+                                <div className="w-24 h-24 mx-auto bg-neutral-50 rounded-2xl flex items-center justify-center border border-neutral-100">
+                                    <span className="text-4xl">{currentReward.type === 'zodiac' ? '✨' : '🎁'}</span>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-neutral-400 font-medium text-sm">{t.emptyReward}</p>
+                        )}
                     </div>
                 </div>
             </main>
