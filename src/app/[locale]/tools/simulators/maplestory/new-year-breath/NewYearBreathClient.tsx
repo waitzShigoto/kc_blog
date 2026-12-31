@@ -198,6 +198,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
     };
 
     const t = texts[locale as keyof typeof texts] || texts.zh;
+    const superBoxName = versionData.boxNames?.super?.[locale as 'zh' | 'en' | 'ja'] || t.boxes.super;
 
     const weightedRandom = (items: (Reward | { name: string, probability: number })[]): string => {
         const totalWeight = items.reduce((sum, i) => sum + i.probability, 0);
@@ -344,7 +345,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
     };
 
     const getTargetBox = (count: number) => {
-        if (count >= 12) return { id: 'super', name: t.boxes.super };
+        if (count >= 12) return { id: 'super', name: superBoxName };
         if (count >= 9) return { id: 'large', name: t.boxes.large };
         if (count >= 6) return { id: 'medium', name: t.boxes.medium };
         if (count >= 3) return { id: 'small', name: t.boxes.small };
@@ -395,7 +396,7 @@ export default function NewYearBreathClient({ locale }: { locale: string }) {
         { id: 'small' as const, required: 3, name: t.boxes.small, accent: 'border-emerald-200 bg-emerald-50/60', badge: 'bg-emerald-600 text-white' },
         { id: 'medium' as const, required: 6, name: t.boxes.medium, accent: 'border-sky-200 bg-sky-50/60', badge: 'bg-sky-600 text-white' },
         { id: 'large' as const, required: 9, name: t.boxes.large, accent: 'border-purple-200 bg-purple-50/60', badge: 'bg-purple-600 text-white' },
-        { id: 'super' as const, required: 12, name: t.boxes.super, accent: 'border-amber-300 bg-amber-50/80', badge: 'bg-amber-500 text-white' },
+        { id: 'super' as const, required: 12, name: superBoxName, accent: 'border-amber-300 bg-amber-50/80', badge: 'bg-amber-500 text-white' },
     ];
 
     return (
